@@ -59,11 +59,12 @@ export default function ContactPage() {
     setIsSubmitting(true);
     setErrorMessage("");
 
+    // EmailJS configuration from environment variables
+    const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
+    const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
+    const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
+
     try {
-      // EmailJS configuration from environment variables
-      const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID;
-      const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID;
-      const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY;
 
       // Check if environment variables are set properly
       if (!serviceId || !templateId || !publicKey ||
@@ -92,14 +93,26 @@ export default function ContactPage() {
       } else {
         throw new Error("Failed to send message");
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("EmailJS Error:", error);
+
+      // Log detailed info for debugging
+      if (typeof error === "object" && error !== null) {
+        console.error("EmailJS Error Details:", JSON.stringify(error, null, 2));
+      }
+      console.log("Service ID used:", serviceId ? serviceId.slice(0, 10) + "..." : "MISSING");
+      console.log("Template ID used:", templateId ? templateId.slice(0, 10) + "..." : "MISSING");
+      console.log("Public Key used:", publicKey ? publicKey.slice(0, 6) + "..." : "MISSING");
+
       setSubmitStatus("error");
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again or email me directly."
-      );
+
+      let message = "Something went wrong. Please try again or email me directly.";
+      if (error instanceof Error) {
+        message = error.message;
+      } else if (typeof error === "object" && error !== null && "text" in error) {
+        message = String((error as { text: string }).text);
+      }
+      setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
     }
